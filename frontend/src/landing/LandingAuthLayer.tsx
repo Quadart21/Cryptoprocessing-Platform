@@ -1,4 +1,7 @@
+import { useEffect, useState } from "react";
+
 import type { LandingPageProps } from "./types";
+import { TurnstileWidget } from "../components/TurnstileWidget";
 import { usePlatformBrand } from "../brand/PlatformBrandContext";
 import { useTranslation } from "../i18n";
 import { LandingAuthBrandPanel } from "./LandingAuthBrandPanel";
@@ -70,6 +73,13 @@ export function LandingAuthLayer({
   const { brandName } = usePlatformBrand();
   const { t, ta } = useTranslation();
   const regSteps = ta<{ id: string; label: string }>("auth.regSteps");
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+
+  useEffect(() => {
+    if (error) {
+      setTurnstileResetKey((n) => n + 1);
+    }
+  }, [error]);
 
   if (!authOpen) {
     return null;
@@ -232,6 +242,14 @@ export function LandingAuthLayer({
                     />
                   </label>
                 </div>
+                {onPartnerFormChange ? (
+                  <TurnstileWidget
+                    resetKey={`partner-${turnstileResetKey}`}
+                    onTokenChange={(token) =>
+                      onPartnerFormChange({ ...partnerForm, turnstile_token: token })
+                    }
+                  />
+                ) : null}
                 <button className="nc-btn-primary nc-btn-lg" disabled={loading} type="submit">
                   {loading ? t("auth.partnerSubmitting") : t("auth.partnerSubmit")}
                 </button>
@@ -453,6 +471,12 @@ export function LandingAuthLayer({
                     />
                   </label>
                 </div>
+                <TurnstileWidget
+                  resetKey={`register-${turnstileResetKey}`}
+                  onTokenChange={(token) =>
+                    onRegistrationFormChange({ ...registrationForm, turnstile_token: token })
+                  }
+                />
                 <button className="nc-btn-primary nc-btn-lg" disabled={loading} type="submit">
                   {loading ? t("auth.creating") : t("auth.createTenant")}
                 </button>

@@ -123,6 +123,8 @@ SQL
 Frontend при сборке: `frontend/.env.production` — шаблон `frontend/.env.production.example`.  
 Скрипты `setup-api.sh` / `setup-site.sh` создают `.env.production` автоматически.
 
+**Turnstile (капча заявки):** на API в `/opt/cryptoprocessing/.env` задайте `TURNSTILE_SITE_KEY` и `TURNSTILE_SECRET_KEY` (Cloudflare Dashboard → Turnstile). Site key отдаётся через `GET /api/v1/public/turnstile`; secret только на API. Без ключей в production регистрация отклоняется. Подробнее: `ops/ubuntu/README.md`.
+
 ## Проверки
 
 ```bash

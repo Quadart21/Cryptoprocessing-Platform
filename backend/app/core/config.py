@@ -40,6 +40,11 @@ class Settings(BaseSettings):
     google_oauth_client_id: str = Field(default="", alias="GOOGLE_OAUTH_CLIENT_ID")
     google_oauth_client_secret: str = Field(default="", alias="GOOGLE_OAUTH_CLIENT_SECRET")
 
+    # Cloudflare Turnstile (public signup / partner apply). Site key is public;
+    # secret must stay on the API only. When secret is set, verification is fail-closed.
+    turnstile_site_key: str = Field(default="", alias="TURNSTILE_SITE_KEY")
+    turnstile_secret_key: str = Field(default="", alias="TURNSTILE_SECRET_KEY")
+
     security_fail_fast: bool = Field(default=True, alias="SECURITY_FAIL_FAST")
     allow_insecure_defaults_in_local: bool = Field(
         default=False,

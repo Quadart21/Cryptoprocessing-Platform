@@ -32,6 +32,7 @@ export const initialRegistrationForm: RegistrationPayload = {
   plan: "default",
   referral_code: "",
   website: "",
+  turnstile_token: "",
 };
 
 export const initialPartnerApplyForm = {
@@ -43,6 +44,7 @@ export const initialPartnerApplyForm = {
   payout_address: "",
   payout_network: "TRC20",
   website: "",
+  turnstile_token: "",
 };
 
 export const initialInvoiceForm: CreateInvoicePayload = {

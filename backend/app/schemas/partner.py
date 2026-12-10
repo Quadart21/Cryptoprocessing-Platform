@@ -14,6 +14,8 @@ class PartnerApplyRequest(BaseModel):
     payout_network: str = Field(default="TRC20", max_length=50)
     # Honeypot for bots — must stay empty. Real clients never fill this.
     website: str | None = Field(default=None, max_length=255)
+    # Cloudflare Turnstile response token from the widget.
+    turnstile_token: str | None = Field(default=None, max_length=2048)
 
 
 class PartnerApplyResponse(BaseModel):
@@ -187,3 +189,8 @@ class PublicAffiliateConfigResponse(BaseModel):
     min_payout_usdt: Decimal
     attribution_mode: str
     attribution_days: int
+
+
+class PublicTurnstileConfigResponse(BaseModel):
+    enabled: bool
+    site_key: str | None = None

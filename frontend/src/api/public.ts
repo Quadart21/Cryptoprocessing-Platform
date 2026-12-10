@@ -19,6 +19,15 @@ export function fetchSeoSettings(): Promise<SeoSettings> {
   return request<SeoSettings>("/public/seo");
 }
 
+export type PublicTurnstileConfig = {
+  enabled: boolean;
+  site_key: string | null;
+};
+
+export function fetchPublicTurnstileConfig(): Promise<PublicTurnstileConfig> {
+  return request<PublicTurnstileConfig>("/public/turnstile");
+}
+
 export type {
   PublicPageItem,
   PublicPageListResponse,

@@ -93,6 +93,7 @@ from app.services.signup_abuse import (
     validate_public_email,
     validate_public_text_field,
 )
+from app.services.turnstile import TurnstileError, ensure_turnstile_ok
 from app.services.tenant_service import TenantService
 from app.services.user_service import UserService
 from app.services.two_factor_service import TwoFactorError, TwoFactorService
@@ -210,7 +211,9 @@ async def refresh_tokens(payload: dict[str, Any], db: AsyncSession = Depends(get
 
 @router.post("/auth/register", response_model=RegistrationResponse, status_code=status.HTTP_201_CREATED)
 async def register(
-    payload: dict[str, Any], db: AsyncSession = Depends(get_db)
+    payload: dict[str, Any],
+    request: Request,
+    db: AsyncSession = Depends(get_db),
 ) -> RegistrationResponse:
     # Silent reject for bots that fill hidden fields — avoid confirming filters.
     if honeypot_triggered(payload):
@@ -219,6 +222,29 @@ async def register(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Could not register the project. Check your input and try again.",
         )
+
+    remote_ip = None
+    forwarded_for = request.headers.get("x-forwarded-for", "")
+    if forwarded_for:
+        remote_ip = forwarded_for.split(",")[0].strip() or None
+    if not remote_ip:
+        remote_ip = (request.headers.get("x-real-ip") or "").strip() or None
+    if not remote_ip and request.client:
+        remote_ip = request.client.host
+
+    try:
+        ensure_turnstile_ok(
+            payload.get("turnstile_token")
+            if isinstance(payload.get("turnstile_token"), str)
+            else None,
+            remote_ip=remote_ip,
+        )
+    except TurnstileError as exc:
+        logger.warning("Registration Turnstile rejected: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
 
     try:
         company_name = validate_company_name(_normalize_input(payload.get("company_name")))

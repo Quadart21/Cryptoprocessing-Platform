@@ -75,6 +75,8 @@ export type RegistrationPayload = {
   referral_code?: string;
   /** Honeypot — must remain empty; bots that autofill get rejected server-side. */
   website?: string;
+  /** Cloudflare Turnstile response token. */
+  turnstile_token?: string;
 };
 
 export type RegistrationResponse = {

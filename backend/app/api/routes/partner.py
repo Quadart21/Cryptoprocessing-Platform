@@ -31,6 +31,7 @@ from app.services.signup_abuse import (
     validate_public_email,
     validate_public_text_field,
 )
+from app.services.turnstile import TurnstileError, ensure_turnstile_ok
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -52,6 +53,7 @@ async def require_affiliate_user(
 @router.post("/auth/apply", response_model=PartnerApplyResponse, status_code=status.HTTP_201_CREATED)
 async def apply_partner(
     payload: PartnerApplyRequest,
+    request: Request,
     db: AsyncSession = Depends(get_db),
 ) -> PartnerApplyResponse:
     raw = payload.model_dump()
@@ -61,6 +63,24 @@ async def apply_partner(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Could not submit partner application. Check your input and try again.",
         )
+
+    remote_ip = None
+    forwarded_for = request.headers.get("x-forwarded-for", "")
+    if forwarded_for:
+        remote_ip = forwarded_for.split(",")[0].strip() or None
+    if not remote_ip:
+        remote_ip = (request.headers.get("x-real-ip") or "").strip() or None
+    if not remote_ip and request.client:
+        remote_ip = request.client.host
+
+    try:
+        ensure_turnstile_ok(payload.turnstile_token, remote_ip=remote_ip)
+    except TurnstileError as exc:
+        logger.warning("Partner apply Turnstile rejected: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
 
     try:
         email = validate_public_email(payload.email, field_name="email")

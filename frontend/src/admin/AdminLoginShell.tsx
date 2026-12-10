@@ -43,6 +43,7 @@ const emptyRegistrationForm: RegistrationPayload = {
   base_currency: "USD",
   plan: "default",
   website: "",
+  turnstile_token: "",
 };
 
 export function AdminLoginShell(props: AdminLoginShellProps) {

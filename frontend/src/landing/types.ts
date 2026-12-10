@@ -36,6 +36,7 @@ export type LandingPageProps = {
     payout_address: string;
     payout_network: string;
     website: string;
+    turnstile_token: string;
   };
   onPartnerFormChange?: (next: {
     email: string;
@@ -46,6 +47,7 @@ export type LandingPageProps = {
     payout_address: string;
     payout_network: string;
     website: string;
+    turnstile_token: string;
   }) => void;
   onPartnerApply?: (event: FormEvent<HTMLFormElement>) => void;
   onLoginFormChange: (next: LandingLoginFormState) => void;

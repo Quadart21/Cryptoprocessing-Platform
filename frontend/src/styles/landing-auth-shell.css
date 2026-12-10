@@ -618,3 +618,13 @@
   opacity: 0 !important;
   pointer-events: none !important;
 }
+
+.lp-auth-turnstile {
+  width: 100%;
+  min-height: 65px;
+  margin: 4px 0 8px;
+}
+
+.lp-auth-turnstile-error {
+  margin: 4px 0 8px;
+}

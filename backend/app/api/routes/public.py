@@ -7,13 +7,14 @@ from app.api.deps import get_db
 from app.db.tenant import set_db_security_context
 from app.providers.crypto_cash import CryptoCashProviderError
 from app.schemas.invoice import PublicPaymentResponse
-from app.schemas.partner import PublicAffiliateConfigResponse
+from app.schemas.partner import PublicAffiliateConfigResponse, PublicTurnstileConfigResponse
 from app.schemas.public_seo import PublicSeoResponse
 from app.services.api_usage_service import get_api_usage_service
 from app.services.invoice_service import InvoiceService
 from app.services.partner_service import PartnerService
 from app.services.payment_page_service import PaymentPageService
 from app.services.seo_service import SeoService
+from app.services.turnstile import turnstile_public_config
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +36,12 @@ async def get_public_affiliate_config(
     cfg = await PartnerService(db).get_program_config()
     public = cfg.to_public_dict()
     return PublicAffiliateConfigResponse(**public)
+
+
+@router.get("/turnstile", response_model=PublicTurnstileConfigResponse)
+async def get_public_turnstile_config() -> PublicTurnstileConfigResponse:
+    """Site key for the Cloudflare Turnstile widget (no secret)."""
+    return PublicTurnstileConfigResponse(**turnstile_public_config())
 
 
 async def _bind_public_payment_context(db: AsyncSession) -> None:

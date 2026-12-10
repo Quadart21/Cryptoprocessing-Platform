@@ -10,6 +10,8 @@ export type PartnerApplyPayload = {
   payout_network?: string;
   /** Honeypot — must remain empty. */
   website?: string;
+  /** Cloudflare Turnstile response token. */
+  turnstile_token?: string;
 };
 
 export type PartnerApplyResponse = {

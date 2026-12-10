@@ -4,6 +4,14 @@
 
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/).
 
+## [0.23.3] — 2026-12-10
+
+### Добавлено
+
+- Cloudflare Turnstile на публичной заявке на подключение и заявке партнёра: виджет на форме, проверка токена через siteverify до создания tenant/partner. Конфиг: `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` на API; site key отдаётся через `GET /api/v1/public/turnstile`. В production без ключей регистрация отклоняется; в local/dev без ключей — безопасный bypass. Существующие антиспам-защиты (strict email, honeypot, rate limit) сохранены.
+
+---
+
 ## [0.23.2] — 2026-12-10
 
 ### Исправлено
