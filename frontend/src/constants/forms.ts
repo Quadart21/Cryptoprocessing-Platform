@@ -31,6 +31,7 @@ export const initialRegistrationForm: RegistrationPayload = {
   base_currency: "USD",
   plan: "default",
   referral_code: "",
+  website: "",
 };
 
 export const initialPartnerApplyForm = {
@@ -41,6 +42,7 @@ export const initialPartnerApplyForm = {
   contact_telegram: "",
   payout_address: "",
   payout_network: "TRC20",
+  website: "",
 };
 
 export const initialInvoiceForm: CreateInvoicePayload = {

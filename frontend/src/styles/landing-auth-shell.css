@@ -606,3 +606,15 @@
     max-height: 92dvh;
   }
 }
+
+/* Bot honeypot — hidden from people, still present in the DOM for autofill scrapers. */
+.lp-auth-honeypot {
+  position: absolute !important;
+  left: -10000px !important;
+  top: auto !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}

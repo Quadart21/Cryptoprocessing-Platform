@@ -8,6 +8,8 @@ export type PartnerApplyPayload = {
   contact_telegram?: string;
   payout_address?: string;
   payout_network?: string;
+  /** Honeypot — must remain empty. */
+  website?: string;
 };
 
 export type PartnerApplyResponse = {

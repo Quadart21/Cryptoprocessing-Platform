@@ -221,6 +221,16 @@ export function LandingAuthLayer({
                       }
                     />
                   </label>
+                  <label aria-hidden="true" className="lp-auth-honeypot">
+                    <span>Website</span>
+                    <input
+                      autoComplete="off"
+                      name="website"
+                      tabIndex={-1}
+                      value={partnerForm.website ?? ""}
+                      onChange={(e) => onPartnerFormChange({ ...partnerForm, website: e.target.value })}
+                    />
+                  </label>
                 </div>
                 <button className="nc-btn-primary nc-btn-lg" disabled={loading} type="submit">
                   {loading ? t("auth.partnerSubmitting") : t("auth.partnerSubmit")}
@@ -427,6 +437,18 @@ export function LandingAuthLayer({
                       value={registrationForm.project_description}
                       onChange={(e) =>
                         onRegistrationFormChange({ ...registrationForm, project_description: e.target.value })
+                      }
+                    />
+                  </label>
+                  <label aria-hidden="true" className="lp-auth-honeypot">
+                    <span>Website</span>
+                    <input
+                      autoComplete="off"
+                      name="website"
+                      tabIndex={-1}
+                      value={registrationForm.website ?? ""}
+                      onChange={(e) =>
+                        onRegistrationFormChange({ ...registrationForm, website: e.target.value })
                       }
                     />
                   </label>

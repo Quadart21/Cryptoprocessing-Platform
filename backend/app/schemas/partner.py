@@ -12,6 +12,8 @@ class PartnerApplyRequest(BaseModel):
     contact_telegram: str | None = Field(default=None, max_length=100)
     payout_address: str | None = Field(default=None, max_length=255)
     payout_network: str = Field(default="TRC20", max_length=50)
+    # Honeypot for bots — must stay empty. Real clients never fill this.
+    website: str | None = Field(default=None, max_length=255)
 
 
 class PartnerApplyResponse(BaseModel):

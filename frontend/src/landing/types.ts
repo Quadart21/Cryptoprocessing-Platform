@@ -35,6 +35,7 @@ export type LandingPageProps = {
     contact_telegram: string;
     payout_address: string;
     payout_network: string;
+    website: string;
   };
   onPartnerFormChange?: (next: {
     email: string;
@@ -44,6 +45,7 @@ export type LandingPageProps = {
     contact_telegram: string;
     payout_address: string;
     payout_network: string;
+    website: string;
   }) => void;
   onPartnerApply?: (event: FormEvent<HTMLFormElement>) => void;
   onLoginFormChange: (next: LandingLoginFormState) => void;

@@ -55,7 +55,16 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 limit=settings.rate_limit_register_ip_per_10m,
                 window_seconds=600,
                 key_mode="ip",
-                burst_limit=3,
+                burst_limit=2,
+            ),
+            RateLimitRule(
+                name="partner_apply_ip",
+                method="POST",
+                path=f"{prefix}/partner/auth/apply",
+                limit=settings.rate_limit_register_ip_per_10m,
+                window_seconds=600,
+                key_mode="ip",
+                burst_limit=2,
             ),
             RateLimitRule(
                 name="auth_set_password_ip",
@@ -64,7 +73,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 limit=settings.rate_limit_register_ip_per_10m,
                 window_seconds=600,
                 key_mode="ip",
-                burst_limit=3,
+                burst_limit=2,
             ),
             RateLimitRule(
                 name="invoice_create_ip",

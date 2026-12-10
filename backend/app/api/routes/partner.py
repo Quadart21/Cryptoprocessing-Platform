@@ -24,6 +24,13 @@ from app.schemas.partner import (
 from app.schemas.user import CurrentUserResponse
 from app.services.partner_service import PartnerService, PartnerServiceError
 from app.services.platform_ops_notify import notify_platform_ops
+from app.services.signup_abuse import (
+    SignupValidationError,
+    honeypot_triggered,
+    safe_notify_fragment,
+    validate_public_email,
+    validate_public_text_field,
+)
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -47,16 +54,58 @@ async def apply_partner(
     payload: PartnerApplyRequest,
     db: AsyncSession = Depends(get_db),
 ) -> PartnerApplyResponse:
+    raw = payload.model_dump()
+    if honeypot_triggered(raw):
+        logger.warning("Partner apply honeypot triggered; rejecting without create")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Could not submit partner application. Check your input and try again.",
+        )
+
+    try:
+        email = validate_public_email(payload.email, field_name="email")
+        full_name = validate_public_text_field(payload.full_name, field_name="full_name")
+        display_name = validate_public_text_field(payload.display_name, field_name="display_name")
+        contact_telegram = (
+            validate_public_text_field(
+                payload.contact_telegram or "",
+                field_name="contact_telegram",
+                min_length=1,
+                max_length=100,
+                allow_empty=True,
+            )
+            or None
+        )
+        payout_address = (
+            validate_public_text_field(
+                payload.payout_address or "",
+                field_name="payout_address",
+                min_length=1,
+                max_length=255,
+                allow_empty=True,
+            )
+            or None
+        )
+        payout_network = validate_public_text_field(
+            payload.payout_network or "TRC20",
+            field_name="payout_network",
+            min_length=2,
+            max_length=50,
+        )
+    except SignupValidationError as exc:
+        logger.warning("Partner apply abuse/validation rejected: %s", exc)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
     service = PartnerService(db)
     try:
         partner = await service.apply(
-            email=payload.email,
+            email=email,
             password=payload.password,
-            full_name=payload.full_name,
-            display_name=payload.display_name,
-            contact_telegram=payload.contact_telegram,
-            payout_address=payload.payout_address,
-            payout_network=payload.payout_network,
+            full_name=full_name,
+            display_name=display_name,
+            contact_telegram=contact_telegram,
+            payout_address=payout_address,
+            payout_network=payout_network,
         )
     except PartnerServiceError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
@@ -66,8 +115,8 @@ async def apply_partner(
         event_code="partner_application_submitted",
         title="Новая заявка партнёра",
         lines=[
-            f"Партнёр: {partner.display_name}",
-            f"Email: {payload.email.strip().lower()}",
+            f"Партнёр: {safe_notify_fragment(partner.display_name)}",
+            f"Email: {safe_notify_fragment(email)}",
             f"Код: {partner.referral_code}",
             f"Статус: {partner.status}",
             f"Partner ID: {partner.id}",

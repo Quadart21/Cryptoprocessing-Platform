@@ -85,6 +85,14 @@ from app.services.platform_ops_notify import notify_platform_ops
 from app.services.project_service import ProjectService
 from app.services.rates_service import RatesService
 from app.services.payout_service import PayoutService
+from app.services.signup_abuse import (
+    SignupValidationError,
+    honeypot_triggered,
+    safe_notify_fragment,
+    validate_company_name,
+    validate_public_email,
+    validate_public_text_field,
+)
 from app.services.tenant_service import TenantService
 from app.services.user_service import UserService
 from app.services.two_factor_service import TwoFactorError, TwoFactorService
@@ -204,47 +212,87 @@ async def refresh_tokens(payload: dict[str, Any], db: AsyncSession = Depends(get
 async def register(
     payload: dict[str, Any], db: AsyncSession = Depends(get_db)
 ) -> RegistrationResponse:
-    company_name = _normalize_input(payload.get("company_name"))
-    owner_full_name = _normalize_input(payload.get("owner_full_name"))
-    owner_email = _normalize_input(payload.get("owner_email"))
-    password = _normalize_input(payload.get("password"))
-    domain = _normalize_input(payload.get("domain"))
-    project_description = _normalize_input(payload.get("project_description")) or None
-    timezone = _normalize_input(payload.get("timezone")) or "Europe/Amsterdam"
-    base_currency = _normalize_input(payload.get("base_currency")) or "USD"
-    plan = _normalize_input(payload.get("plan")) or "default"
-    referral_code = _normalize_input(payload.get("referral_code")) or None
-
-    missing_fields: list[str] = []
-    if not company_name:
-        missing_fields.append("company_name")
-    if not owner_full_name:
-        missing_fields.append("owner_full_name")
-    if not owner_email:
-        missing_fields.append("owner_email")
-    if not password:
-        missing_fields.append("password")
-    if not domain:
-        missing_fields.append("domain")
-    if missing_fields:
+    # Silent reject for bots that fill hidden fields — avoid confirming filters.
+    if honeypot_triggered(payload):
+        logger.warning("Registration honeypot triggered; rejecting without create")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Fill in required fields: {', '.join(missing_fields)}.",
+            detail="Could not register the project. Check your input and try again.",
         )
-    if "@" not in owner_email:
+
+    try:
+        company_name = validate_company_name(_normalize_input(payload.get("company_name")))
+        owner_full_name = validate_public_text_field(
+            _normalize_input(payload.get("owner_full_name")),
+            field_name="owner_full_name",
+        )
+        owner_email = validate_public_email(
+            _normalize_input(payload.get("owner_email")),
+            field_name="owner email",
+        )
+        password = _normalize_input(payload.get("password"))
+        domain = validate_public_text_field(
+            _normalize_input(payload.get("domain")),
+            field_name="domain",
+            min_length=3,
+            max_length=255,
+        )
+        project_description_raw = _normalize_input(payload.get("project_description"))
+        project_description = (
+            validate_public_text_field(
+                project_description_raw,
+                field_name="project_description",
+                min_length=1,
+                max_length=1000,
+                allow_empty=True,
+            )
+            or None
+        )
+        timezone = validate_public_text_field(
+            _normalize_input(payload.get("timezone")) or "Europe/Amsterdam",
+            field_name="timezone",
+            min_length=2,
+            max_length=100,
+        )
+        base_currency = validate_public_text_field(
+            _normalize_input(payload.get("base_currency")) or "USD",
+            field_name="base_currency",
+            min_length=3,
+            max_length=10,
+        )
+        plan = validate_public_text_field(
+            _normalize_input(payload.get("plan")) or "default",
+            field_name="plan",
+            min_length=1,
+            max_length=50,
+        )
+        referral_raw = _normalize_input(payload.get("referral_code"))
+        referral_code = (
+            validate_public_text_field(
+                referral_raw,
+                field_name="referral_code",
+                min_length=1,
+                max_length=64,
+                allow_empty=True,
+            )
+            or None
+        )
+    except SignupValidationError as exc:
+        logger.warning("Registration abuse/validation rejected: %s", exc)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Enter a valid owner email.",
+            detail=str(exc),
+        ) from exc
+
+    if not password:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Fill in required fields: password.",
         )
     if len(password) < 8:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Password must be at least 8 characters.",
-        )
-    if len(domain) < 3:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Project domain must be at least 3 characters.",
         )
 
     tenant_service = TenantService(db)
@@ -313,8 +361,8 @@ async def register(
         event_code="application_submitted",
         title="Новая заявка на подключение",
         lines=[
-            f"Проект: {tenant.name}",
-            f"Email: {user.email}",
+            f"Проект: {safe_notify_fragment(tenant.name)}",
+            f"Email: {safe_notify_fragment(user.email)}",
             f"Tenant ID: {tenant.id}",
         ],
         admin_url=f"/admin/clients/{tenant.id}",

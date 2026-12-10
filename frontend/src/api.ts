@@ -73,6 +73,8 @@ export type RegistrationPayload = {
   base_currency: string;
   plan: string;
   referral_code?: string;
+  /** Honeypot — must remain empty; bots that autofill get rejected server-side. */
+  website?: string;
 };
 
 export type RegistrationResponse = {

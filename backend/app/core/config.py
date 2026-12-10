@@ -170,7 +170,7 @@ class Settings(BaseSettings):
         alias="RATE_LIMIT_LOGIN_IP_PER_MINUTE",
     )
     rate_limit_register_ip_per_10m: int = Field(
-        default=8,
+        default=3,
         alias="RATE_LIMIT_REGISTER_IP_PER_10M",
     )
     rate_limit_invoice_ip_per_minute: int = Field(

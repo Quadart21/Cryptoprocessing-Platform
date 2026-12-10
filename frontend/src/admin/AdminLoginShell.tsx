@@ -42,6 +42,7 @@ const emptyRegistrationForm: RegistrationPayload = {
   timezone: "Europe/Amsterdam",
   base_currency: "USD",
   plan: "default",
+  website: "",
 };
 
 export function AdminLoginShell(props: AdminLoginShellProps) {

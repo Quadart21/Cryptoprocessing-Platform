@@ -4,6 +4,14 @@
 
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/).
 
+## [0.23.2] — 2026-12-10
+
+### Исправлено
+
+- Публичная заявка на подключение (`POST /api/v1/client/auth/register`) больше не принимает сырой email «лишь бы был `@`»: строгий формат, отказ в SSTI/shell/SSRF-пейлоадах (`{{…}}`, `$()`, `${IFS}`, кавычки), блок доменов-ловушек (`euploading.com`, `oast.*`, `interact.sh` и др.), honeypot `website`, ужесточённый rate limit (3/10 мин на IP, burst 2). То же для заявки партнёра; в Telegram ops сырые attack-строки редактируются. SQL для безопасной зачистки спам-tenant’ов: `ops/scripts/cleanup_signup_spam.sql`.
+
+---
+
 ## [0.23.1] — 2026-11-16
 
 ### Изменено
