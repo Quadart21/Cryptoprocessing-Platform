@@ -244,6 +244,7 @@ export function LandingAuthLayer({
                 </div>
                 {onPartnerFormChange ? (
                   <TurnstileWidget
+                    action="partner_apply"
                     resetKey={`partner-${turnstileResetKey}`}
                     onTokenChange={(token) =>
                       onPartnerFormChange({ ...partnerForm, turnstile_token: token })
@@ -472,6 +473,7 @@ export function LandingAuthLayer({
                   </label>
                 </div>
                 <TurnstileWidget
+                  action="signup"
                   resetKey={`register-${turnstileResetKey}`}
                   onTokenChange={(token) =>
                     onRegistrationFormChange({ ...registrationForm, turnstile_token: token })

@@ -123,7 +123,7 @@ SQL
 Frontend при сборке: `frontend/.env.production` — шаблон `frontend/.env.production.example`.  
 Скрипты `setup-api.sh` / `setup-site.sh` создают `.env.production` автоматически.
 
-**Turnstile (капча заявки):** на API в `/opt/cryptoprocessing/.env` задайте `TURNSTILE_SITE_KEY` и `TURNSTILE_SECRET_KEY` (Cloudflare Dashboard → Turnstile). Site key отдаётся через `GET /api/v1/public/turnstile`; secret только на API. Без ключей в production регистрация отклоняется. Подробнее: `ops/ubuntu/README.md`.
+**Turnstile (капча заявки):** на API в `/opt/cryptoprocessing/.env` задайте `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` и `TURNSTILE_HOSTNAMES=noren.digital,www.noren.digital,app.noren.digital` (без localhost). Site key отдаётся через `GET /api/v1/public/turnstile`; secret только на API. Siteverify требует `success`, `action` и hostname. Подробнее: `ops/ubuntu/README.md`.
 
 ## Проверки
 

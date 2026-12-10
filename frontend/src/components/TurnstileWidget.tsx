@@ -10,6 +10,7 @@ type TurnstileApi = {
     container: HTMLElement,
     options: {
       sitekey: string;
+      action?: string;
       callback?: (token: string) => void;
       "error-callback"?: () => void;
       "expired-callback"?: () => void;
@@ -17,6 +18,7 @@ type TurnstileApi = {
       size?: "normal" | "compact" | "flexible";
     },
   ) => string;
+  reset: (widgetId?: string) => void;
   remove: (widgetId?: string) => void;
 };
 
@@ -55,8 +57,10 @@ function loadTurnstileScript(): Promise<void> {
 }
 
 type TurnstileWidgetProps = {
+  /** Stable action bound into the token (validated server-side). */
+  action: string;
   onTokenChange: (token: string) => void;
-  /** Bump to force a fresh widget after a failed submit. */
+  /** Bump after a failed submit so the page can retry with a fresh token. */
   resetKey?: number | string;
 };
 
@@ -65,10 +69,11 @@ type TurnstileWidgetProps = {
  * Site key from GET /public/turnstile (secret stays on API).
  * Renders nothing when captcha is disabled (local/dev without keys).
  */
-export function TurnstileWidget({ onTokenChange, resetKey = 0 }: TurnstileWidgetProps) {
+export function TurnstileWidget({ action, onTokenChange, resetKey = 0 }: TurnstileWidgetProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const widgetIdRef = useRef<string | null>(null);
   const onTokenChangeRef = useRef(onTokenChange);
+  const renderedForKeyRef = useRef<string | null>(null);
   const [siteKey, setSiteKey] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -104,12 +109,31 @@ export function TurnstileWidget({ onTokenChange, resetKey = 0 }: TurnstileWidget
       return;
     }
     let cancelled = false;
+    const renderKey = `${siteKey}:${action}:${resetKey}`;
 
     loadTurnstileScript()
       .then(() => {
         if (cancelled || !containerRef.current || !window.turnstile) {
           return;
         }
+
+        // Prefer reset() when the same widget already exists for this surface.
+        if (
+          widgetIdRef.current &&
+          renderedForKeyRef.current &&
+          renderedForKeyRef.current.startsWith(`${siteKey}:${action}:`) &&
+          renderedForKeyRef.current !== renderKey
+        ) {
+          onTokenChangeRef.current("");
+          try {
+            window.turnstile.reset(widgetIdRef.current);
+            renderedForKeyRef.current = renderKey;
+            return;
+          } catch {
+            // fall through to re-render
+          }
+        }
+
         if (widgetIdRef.current) {
           try {
             window.turnstile.remove(widgetIdRef.current);
@@ -121,12 +145,14 @@ export function TurnstileWidget({ onTokenChange, resetKey = 0 }: TurnstileWidget
         containerRef.current.innerHTML = "";
         widgetIdRef.current = window.turnstile.render(containerRef.current, {
           sitekey: siteKey,
+          action,
           theme: "dark",
           size: "flexible",
           callback: (token) => onTokenChangeRef.current(token),
           "error-callback": () => onTokenChangeRef.current(""),
           "expired-callback": () => onTokenChangeRef.current(""),
         });
+        renderedForKeyRef.current = renderKey;
       })
       .catch(() => {
         if (!cancelled) {
@@ -136,6 +162,11 @@ export function TurnstileWidget({ onTokenChange, resetKey = 0 }: TurnstileWidget
 
     return () => {
       cancelled = true;
+    };
+  }, [siteKey, action, resetKey]);
+
+  useEffect(() => {
+    return () => {
       onTokenChangeRef.current("");
       if (widgetIdRef.current && window.turnstile) {
         try {
@@ -145,8 +176,9 @@ export function TurnstileWidget({ onTokenChange, resetKey = 0 }: TurnstileWidget
         }
         widgetIdRef.current = null;
       }
+      renderedForKeyRef.current = null;
     };
-  }, [siteKey, resetKey]);
+  }, []);
 
   if (loadError) {
     return <p className="nc-error lp-auth-turnstile-error">{loadError}</p>;
@@ -155,5 +187,5 @@ export function TurnstileWidget({ onTokenChange, resetKey = 0 }: TurnstileWidget
     return null;
   }
 
-  return <div className="lp-auth-turnstile" ref={containerRef} />;
+  return <div className="lp-auth-turnstile" ref={containerRef} data-action={action} />;
 }

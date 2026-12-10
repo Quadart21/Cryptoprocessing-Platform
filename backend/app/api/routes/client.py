@@ -93,7 +93,7 @@ from app.services.signup_abuse import (
     validate_public_email,
     validate_public_text_field,
 )
-from app.services.turnstile import TurnstileError, ensure_turnstile_ok
+from app.services.turnstile import TurnstileError, ensure_turnstile_ok, extract_turnstile_token
 from app.services.tenant_service import TenantService
 from app.services.user_service import UserService
 from app.services.two_factor_service import TwoFactorError, TwoFactorService
@@ -234,10 +234,9 @@ async def register(
 
     try:
         ensure_turnstile_ok(
-            payload.get("turnstile_token")
-            if isinstance(payload.get("turnstile_token"), str)
-            else None,
+            extract_turnstile_token(payload),
             remote_ip=remote_ip,
+            expected_action="signup",
         )
     except TurnstileError as exc:
         logger.warning("Registration Turnstile rejected: %s", exc)

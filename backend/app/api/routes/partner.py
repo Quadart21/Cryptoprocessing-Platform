@@ -31,7 +31,7 @@ from app.services.signup_abuse import (
     validate_public_email,
     validate_public_text_field,
 )
-from app.services.turnstile import TurnstileError, ensure_turnstile_ok
+from app.services.turnstile import TurnstileError, ensure_turnstile_ok, extract_turnstile_token
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -74,7 +74,11 @@ async def apply_partner(
         remote_ip = request.client.host
 
     try:
-        ensure_turnstile_ok(payload.turnstile_token, remote_ip=remote_ip)
+        ensure_turnstile_ok(
+            extract_turnstile_token(raw) or payload.turnstile_token,
+            remote_ip=remote_ip,
+            expected_action="partner_apply",
+        )
     except TurnstileError as exc:
         logger.warning("Partner apply Turnstile rejected: %s", exc)
         raise HTTPException(

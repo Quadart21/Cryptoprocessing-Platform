@@ -4,6 +4,14 @@
 
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/).
 
+## [0.23.4] — 2026-12-10
+
+### Изменено
+
+- Turnstile siteverify ужесточён по контракту Cloudflare existing-widget: проверка `action` (`signup` / `partner_apply`), allowlist hostname через `TURNSTILE_HOSTNAMES` (без localhost на prod), сброс виджета после неудачной отправки. Принимается также поле `cf-turnstile-response`.
+
+---
+
 ## [0.23.3] — 2026-12-10
 
 ### Добавлено

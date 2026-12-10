@@ -174,6 +174,7 @@ Deploy: `ADMIN_DOMAIN=admin.your-domain.com` (по умолчанию `admin.$DO
 | `CRYPTO_CASH_SECRET_KEY` | Секрет провайдера |
 | `TURNSTILE_SITE_KEY` | Cloudflare Turnstile site key (публичный) для заявки на подключение / партнёра |
 | `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile secret key (только API). Без обоих ключей в production регистрация отклоняется |
+| `TURNSTILE_HOSTNAMES` | Разрешённые hostname из siteverify (`noren.digital,www.noren.digital,app.noren.digital`; без localhost) |
 
 Секреты (`SECRET_KEY`, `JWT_SECRET_KEY`, `FERNET_SECRET_KEY`, `WEBHOOK_SECRET_KEY`) генерируются автоматически при первом deploy.
 
@@ -183,8 +184,10 @@ Deploy: `ADMIN_DOMAIN=admin.your-domain.com` (по умолчанию `admin.$DO
 2. На API-сервере (`191.217.255.230`) в `/opt/cryptoprocessing/.env` задайте:
    - `TURNSTILE_SITE_KEY=…` (site key)
    - `TURNSTILE_SECRET_KEY=…` (secret key)
+   - `TURNSTILE_HOSTNAMES=noren.digital,www.noren.digital,app.noren.digital`
 3. `systemctl restart cryptoprocessing` (и при необходимости celery). Site key отдаётся фронту через `GET /api/v1/public/turnstile` — пересборка frontend не нужна.
 4. Local/dev: ключи можно не задавать — backend пропускает проверку только при `APP_ENV=local|dev|development|test`.
+5. Backend проверяет `success === true`, `action` (`signup` / `partner_apply`) и `hostname` из siteverify.
 
 Шаблон: `ops/ubuntu/.env.production.example`
 

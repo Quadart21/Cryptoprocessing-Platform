@@ -44,6 +44,9 @@ class Settings(BaseSettings):
     # secret must stay on the API only. When secret is set, verification is fail-closed.
     turnstile_site_key: str = Field(default="", alias="TURNSTILE_SITE_KEY")
     turnstile_secret_key: str = Field(default="", alias="TURNSTILE_SECRET_KEY")
+    # Comma-separated frontend hostnames allowed in siteverify `hostname`
+    # (production must NOT include localhost / 127.0.0.1).
+    turnstile_hostnames: str = Field(default="", alias="TURNSTILE_HOSTNAMES")
 
     security_fail_fast: bool = Field(default=True, alias="SECURITY_FAIL_FAST")
     allow_insecure_defaults_in_local: bool = Field(
