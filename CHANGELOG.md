@@ -4,6 +4,14 @@
 
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/).
 
+## [0.23.5] — 2026-12-11
+
+### Исправлено
+
+- Закрыта дыра массовых заявок на подключение (`POST /api/v1/client/auth/register`): бот обходил IP rate limit ротацией IP, решал Turnstile и слал disposable `*@mail2me.co` с циклическими брендами (Beacon Hill Bakery и др.). Добавлены блок `mail2me.co` и расширенный disposable-список, отказ в throwaway local-part (`p0m0feh1kuf2`), denylist циклических имён проектов, лимит 1 заявка/час на имя компании и 5/час на email-домен, отказ при уже существующем `pending_review` с тем же именем, ужесточение IP burst до 1 и default `RATE_LIMIT_REGISTER_IP_PER_10M=2`. SQL cleanup обновлён под эту волну.
+
+---
+
 ## [0.23.4] — 2026-12-10
 
 ### Изменено

@@ -1,8 +1,9 @@
--- Safe cleanup for the Dec 2026 signup fuzzing flood.
+-- Safe cleanup for the Dec 2026 signup floods.
 -- Run on production Postgres only after review.
 -- Deletes pending_review tenants whose owner email matches probe patterns
--- (euploading.com, oast/interactsh hosts, SSTI/shell markers) and that have
--- no invoices / balances / ledger / payouts / active projects.
+-- (euploading.com, mail2me.co, oast/interactsh hosts, SSTI/shell markers)
+-- or cycling fake brand names, and that have no invoices / balances / ledger /
+-- payouts / active projects.
 --
 -- Usage (API host or DB host with psql):
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f ops/scripts/cleanup_signup_spam.sql
@@ -19,6 +20,7 @@ JOIN users u ON u.tenant_id = t.id AND u.role = 'tenant_owner'
 WHERE t.status = 'pending_review'
   AND (
     lower(u.email) LIKE '%@euploading.com'
+    OR lower(u.email) LIKE '%@mail2me.co'
     OR lower(u.email) LIKE '%@%@%'
     OR lower(u.email) LIKE '%{{%'
     OR lower(u.email) LIKE '%}}%'
@@ -29,6 +31,14 @@ WHERE t.status = 'pending_review'
     OR lower(u.email) LIKE '%burpcollaborator%'
     OR lower(t.name) ~* '^burstco([-_].*)?$'
     OR lower(t.name) ~* '^[di]?[0-9]{4,6}[[:space:]]*co$'
+    OR lower(trim(t.name)) IN (
+      'beacon hill bakery',
+      'harborline freight',
+      'cedar stone landscaping',
+      'lakeshore dental group',
+      'ironwood coffee roasters',
+      'fairview auto works'
+    )
   );
 
 -- Preview

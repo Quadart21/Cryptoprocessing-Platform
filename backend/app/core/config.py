@@ -178,8 +178,16 @@ class Settings(BaseSettings):
         alias="RATE_LIMIT_LOGIN_IP_PER_MINUTE",
     )
     rate_limit_register_ip_per_10m: int = Field(
-        default=3,
+        default=2,
         alias="RATE_LIMIT_REGISTER_IP_PER_10M",
+    )
+    rate_limit_register_company_per_hour: int = Field(
+        default=1,
+        alias="RATE_LIMIT_REGISTER_COMPANY_PER_HOUR",
+    )
+    rate_limit_register_email_domain_per_hour: int = Field(
+        default=5,
+        alias="RATE_LIMIT_REGISTER_EMAIL_DOMAIN_PER_HOUR",
     )
     rate_limit_invoice_ip_per_minute: int = Field(
         default=120,
@@ -494,6 +502,10 @@ class Settings(BaseSettings):
             errors.append("RATE_LIMIT_LOGIN_IP_PER_MINUTE must be > 0.")
         if self.rate_limit_register_ip_per_10m <= 0:
             errors.append("RATE_LIMIT_REGISTER_IP_PER_10M must be > 0.")
+        if self.rate_limit_register_company_per_hour <= 0:
+            errors.append("RATE_LIMIT_REGISTER_COMPANY_PER_HOUR must be > 0.")
+        if self.rate_limit_register_email_domain_per_hour <= 0:
+            errors.append("RATE_LIMIT_REGISTER_EMAIL_DOMAIN_PER_HOUR must be > 0.")
         if self.rate_limit_invoice_ip_per_minute <= 0:
             errors.append("RATE_LIMIT_INVOICE_IP_PER_MINUTE must be > 0.")
         if self.rate_limit_invoice_auth_per_minute <= 0:

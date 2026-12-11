@@ -85,9 +85,12 @@ from app.services.platform_ops_notify import notify_platform_ops
 from app.services.project_service import ProjectService
 from app.services.rates_service import RatesService
 from app.services.payout_service import PayoutService
+from app.services.rate_limit_service import RateLimitExceededError, get_rate_limit_service
 from app.services.signup_abuse import (
     SignupValidationError,
+    email_domain,
     honeypot_triggered,
+    normalize_company_key,
     safe_notify_fragment,
     validate_company_name,
     validate_public_email,
@@ -318,6 +321,55 @@ async def register(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Password must be at least 8 characters.",
+        )
+
+    # Cross-IP friction: bots recycle brand names + disposable domains while rotating IPs.
+    company_key = normalize_company_key(company_name)
+    owner_domain = email_domain(owner_email)
+    rate_limits = get_rate_limit_service()
+    try:
+        rate_limits.enforce(
+            scope="auth_register_company",
+            key=company_key,
+            limit=settings.rate_limit_register_company_per_hour,
+            window_seconds=3600,
+            layer="sustained",
+        )
+        if owner_domain:
+            rate_limits.enforce(
+                scope="auth_register_email_domain",
+                key=owner_domain,
+                limit=settings.rate_limit_register_email_domain_per_hour,
+                window_seconds=3600,
+                layer="sustained",
+            )
+    except RateLimitExceededError as exc:
+        logger.warning(
+            "Registration rate-limited scope=%s company=%s domain=%s",
+            exc.scope,
+            company_key,
+            owner_domain,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many registration attempts. Please retry later.",
+            headers={"Retry-After": str(exc.retry_after)},
+        ) from exc
+
+    existing_pending = await db.scalar(
+        select(Tenant.id).where(
+            Tenant.status == "pending_review",
+            Tenant.name.ilike(company_name),
+        )
+    )
+    if existing_pending is not None:
+        logger.warning(
+            "Registration rejected: pending company already exists name=%s",
+            company_key,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A company with this name is already awaiting review.",
         )
 
     tenant_service = TenantService(db)

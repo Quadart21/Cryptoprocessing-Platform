@@ -35,10 +35,13 @@ _ATTACK_MARKERS = (
     "\x00",
 )
 
-# Domains / suffixes seen in this flood and common OOB probe hosts.
+# Domains / suffixes seen in floods and common disposable / OOB probe hosts.
 _BLOCKED_EMAIL_DOMAINS = frozenset(
     {
+        # Dec 2026 waves
         "euploading.com",
+        "mail2me.co",
+        # OOB / collaborator
         "oast.site",
         "oast.fun",
         "oast.live",
@@ -50,17 +53,60 @@ _BLOCKED_EMAIL_DOMAINS = frozenset(
         "requestbin.net",
         "pipedream.net",
         "webhook.site",
+        # Disposable / throwaway mailboxes
         "mailinator.com",
         "guerrillamail.com",
         "guerrillamail.net",
         "sharklasers.com",
         "tempmail.com",
         "temp-mail.org",
+        "tempmailo.com",
         "10minutemail.com",
         "yopmail.com",
         "trashmail.com",
         "discard.email",
         "mailnull.com",
+        "getnada.com",
+        "nada.ltd",
+        "emailondeck.com",
+        "fakeinbox.com",
+        "mailcatch.com",
+        "maildrop.cc",
+        "mailnesia.com",
+        "moakt.com",
+        "throwawaymail.com",
+        "trash-mail.com",
+        "tmpmail.org",
+        "tmpmail.net",
+        "tmpeml.com",
+        "guerrilla.email",
+        "grr.la",
+        "spamgourmet.com",
+        "mail-temp.com",
+        "tempail.com",
+        "tempr.email",
+        "discardmail.com",
+        "dispostable.com",
+        "mailsac.com",
+        "inboxkitten.com",
+        "burnermail.io",
+        "guerrillamailblock.com",
+        "spam4.me",
+        "mailtemp.net",
+        "mytemp.email",
+        "tempinbox.com",
+        "tempmail.dev",
+        "emailfake.com",
+        "crazymailing.com",
+        "dropmail.me",
+        "mailforspam.com",
+        "mintemail.com",
+        "mailpoof.com",
+        "temp-mail.io",
+        "1secmail.com",
+        "1secmail.org",
+        "1secmail.net",
+        "softs.ltd",
     }
 )
 
@@ -73,6 +119,7 @@ _BLOCKED_DOMAIN_SUFFIXES = (
     ".oastify.com",
     ".interact.sh",
     ".burpcollaborator.net",
+    ".mail2me.co",
 )
 
 # BurstCo-* and serial “i22190 Co” / “i24099co” style names from the Dec 2026 flood.
@@ -81,6 +128,22 @@ _PROBE_PROJECT_RE = re.compile(
     r"^(?:burstco(?:[-_]?[a-z0-9]+)?|[di]?\d{4,6}\s*co)$",
     re.IGNORECASE,
 )
+
+# Cycling fake merchant brands from the 11 Dec 2026 mail2me.co wave.
+_SPAM_PROJECT_NAMES = frozenset(
+    {
+        "beacon hill bakery",
+        "harborline freight",
+        "cedar stone landscaping",
+        "lakeshore dental group",
+        "ironwood coffee roasters",
+        "fairview auto works",
+    }
+)
+
+# Random throwaway locals like p0m0feh1kuf2 (alphanumeric, digits interleaved).
+_THROWAWAY_LOCAL_RE = re.compile(r"^[a-z0-9]{10,32}$")
+_SIMPLE_NAME_YEAR_RE = re.compile(r"^[a-z]{2,20}\d{2,4}$")
 
 _SAFE_NOTIFY_RE = re.compile(r"[^a-zA-Z0-9@._+\-/: ]+")
 
@@ -128,6 +191,36 @@ def contains_attack_payload(value: str, *, disallow_whitespace: bool = False) ->
     return False
 
 
+def email_local_part(email: str) -> str:
+    normalized = normalize_email(email)
+    if "@" not in normalized:
+        return ""
+    return normalized.rsplit("@", 1)[0]
+
+
+def looks_like_throwaway_mailbox_local(local: str) -> bool:
+    """True for bot-style locals: long alnum soup with interleaved digits (p0m0feh1kuf2)."""
+    text = (local or "").strip().lower()
+    if not _THROWAWAY_LOCAL_RE.fullmatch(text):
+        return False
+    if _SIMPLE_NAME_YEAR_RE.fullmatch(text):
+        return False
+    has_letter = any(c.isalpha() for c in text)
+    has_digit = any(c.isdigit() for c in text)
+    if not (has_letter and has_digit):
+        return False
+    digit_count = sum(1 for c in text if c.isdigit())
+    if digit_count < 2:
+        return False
+    # Require digit/letter transitions (random soup), not trailing digits only.
+    transitions = sum(
+        1
+        for left, right in zip(text, text[1:])
+        if left.isalpha() != right.isalpha()
+    )
+    return transitions >= 3
+
+
 def is_strict_email(email: str) -> bool:
     normalized = normalize_email(email)
     if not normalized or len(normalized) > 254:
@@ -141,6 +234,8 @@ def is_strict_email(email: str) -> bool:
         return False
     # Reject numeric-only / empty labels already covered by regex; also reject IP literals.
     if domain.startswith("[") or re.fullmatch(r"\d{1,3}(?:\.\d{1,3}){3}", domain):
+        return False
+    if looks_like_throwaway_mailbox_local(email_local_part(normalized)):
         return False
     return True
 
@@ -174,9 +269,15 @@ def validate_public_text_field(
     return text
 
 
+def normalize_company_key(name: str) -> str:
+    return re.sub(r"\s+", " ", (name or "").strip().lower())
+
+
 def looks_like_probe_project_name(name: str) -> bool:
     compact = re.sub(r"\s+", " ", (name or "").strip())
-    return bool(_PROBE_PROJECT_RE.fullmatch(compact))
+    if bool(_PROBE_PROJECT_RE.fullmatch(compact)):
+        return True
+    return normalize_company_key(compact) in _SPAM_PROJECT_NAMES
 
 
 def validate_company_name(name: str) -> str:
